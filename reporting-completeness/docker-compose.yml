@@ -1,0 +1,16 @@
+services:
+  app:
+    build: ./backend
+    ports:
+      - "8000:8000"
+      - "8501:8501"
+    environment:
+      DATA_DIR: /data               # campaign.json and reports.csv are loaded from here at startup
+      DB_PATH: /var/lib/app/app.db  # SQLite database (team list and upload history)
+      APP_TODAY: ${APP_TODAY:-}     # optional: fixed YYYY-MM-DD date for repeatable demos
+    volumes:
+      - ./data:/data:ro
+      - app-db:/var/lib/app
+
+volumes:
+  app-db:

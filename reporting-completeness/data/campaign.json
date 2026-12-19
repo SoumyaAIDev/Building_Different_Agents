@@ -1,0 +1,8 @@
+{
+  "campaign_id": "SAMPLE-CAMPAIGN",
+  "name": "Sample vaccination campaign (replace with the real campaign.json)",
+  "timezone": "Africa/Lagos",
+  "utc_offset": "+01:00",
+  "start_date": "2026-03-02",
+  "end_date": "2026-03-11"
+}
