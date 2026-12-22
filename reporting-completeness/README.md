@@ -1,139 +1,142 @@
 # Reporting Completeness Dashboard
 
-A small dashboard for checking how many assigned field teams submitted at least one report each campaign day. It uses **FastAPI**, **SQLite**, and a **Streamlit** browser interface. Python owns the calculation; the interface reads results through the API.
+A beginner-friendly dashboard that shows how many assigned field teams submit reports each campaign day.
 
-## Run with Docker (recommended)
+The app uses:
 
-Requirements: Docker Desktop (Windows/macOS) or Docker Engine with the Docker Compose plugin. Start Docker first. From the repository root, run:
+- **FastAPI** for the API and backend logic.
+- **SQLite** for uploaded team assignments and upload history.
+- **Streamlit** for the browser dashboard.
+- **Docker Compose** to start the API and dashboard together.
 
-```powershell
-docker compose up --build
-```
+If you are learning the code, start with [LEARNING_GUIDE.md](LEARNING_GUIDE.md). It explains the function calls, class names, parameters, database tables, and how the dashboard gets its output.
 
-Open the dashboard at [http://localhost:8501](http://localhost:8501). The API is at [http://localhost:8000](http://localhost:8000), with interactive documentation at [http://localhost:8000/docs](http://localhost:8000/docs).
+## Step-by-step: start the project
 
-The first start builds the image and may take a few minutes. Leave the terminal open to see logs. Stop the app with **Ctrl+C**. To stop it later from another terminal:
+### 1. Install and start Docker
 
-```powershell
-docker compose down
-```
+Install Docker Desktop for Windows, then open it and wait until it says Docker is running. Keep Docker Desktop open while using this project.
 
-To run the unit and API tests in the same image:
+### 2. Open the project folder in PowerShell
 
-```powershell
-docker compose run --rm app pytest
-```
+If you extracted the project to the location below, run:
 
-To clear the saved SQLite team roster and upload history (this deletes local app state), run:
+    cd D:\AI_projects\reporting-completeness
 
-```powershell
-docker compose down --volumes
-```
+If you extracted it somewhere else, change the path to that folder. Make sure this folder contains docker-compose.yml.
 
-Then use `docker compose up --build` again. The source files under `data/` are mounted read-only and are not deleted by that command.
+### 3. Start the app
 
-## Use the dashboard
+Run:
 
-1. On the first run, the page warns that the denominator is not configured. No percentages are shown yet.
-2. Upload a CSV containing the full assignment roster. Required columns:
+    docker compose up --build
 
-   ```csv
-   team_id,team_name,health_facility,assigned_from,assigned_to
-   T001,Team One,Facility A,2026-03-02,
-   ```
+The first run builds the app image and may take a few minutes. Keep this PowerShell window open. The command continues running while the app is on.
 
-   Use dates in `YYYY-MM-DD` format. `assigned_to` is inclusive; leave it blank for the campaign end. A rejected file is not partly applied, and all row validation errors are returned.
-3. Review daily reporting, then choose a date to see reported and missing teams. Reports outside assignment dates remain visible with an explanation and do not count.
-4. Open **Data quality issues** to see source timestamp offsets, near-midnight reports, duplicates, unknown teams, activity-count review signals, and other source inconsistencies.
+### 4. Open the dashboard
 
-An example team roster is in `data/teams.csv`. Upload it in the dashboard to see the sample metrics. The application intentionally does not load it as the configured denominator automatically.
+Open this address in your browser:
 
-## Run locally without Docker
+[http://localhost:8501](http://localhost:8501)
 
-Python 3.12 is recommended. Run these commands from the repository root in PowerShell:
+Use **http**, not **https**. The dashboard runs on your own computer.
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r backend\requirements.txt
-```
+Other addresses:
 
-Start the API in one terminal:
+- [http://localhost:8000](http://localhost:8000) — redirects to the dashboard.
+- [http://localhost:8000/docs](http://localhost:8000/docs) — interactive FastAPI endpoint reference.
 
-```powershell
-Set-Location backend
-..\.venv\Scripts\Activate.ps1
-$env:DATA_DIR = (Resolve-Path ..\data).Path
-$env:DB_PATH = (Join-Path (Resolve-Path .).Path 'var\app.db')
-# Optional: use a fixed campaign-local date for a repeatable demo.
-# $env:APP_TODAY = '2026-03-06'
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
+### 5. Upload the sample team list
 
-Start the Streamlit UI in a second terminal, from the repository root:
+On a fresh run, the dashboard says the denominator is not configured. This is expected: the app does not use teams.csv automatically.
 
-```powershell
-.\.venv\Scripts\Activate.ps1
-$env:API_URL = 'http://127.0.0.1:8000/api'
-python -m streamlit run backend\app\streamlit_app.py --server.port 8501
-```
+1. In the dashboard, find **Configure team assignments**.
+2. Choose the CSV file at D:\AI_projects\reporting-completeness\data\teams.csv (adjust the path if you extracted the project elsewhere).
+3. Click **Validate and upload**.
+4. The dashboard should show the daily reporting numbers and team details.
+5. Open **Data quality issues** to see findings from the supplied sample data.
 
-Open [http://localhost:8501](http://localhost:8501). Set `DATA_DIR` and `DB_PATH` in the API terminal before starting it if you did not run the setup block there.
+The yellow notice about placeholder campaign details is also expected for the sample. It means campaign.json contains demonstration metadata. Replace that file with your real campaign information before using the app for a real programme.
 
-## Tests
+### 6. Stop the app
 
-Run from the backend directory with the virtual environment active:
+Go back to the PowerShell window where the app is running and press **Ctrl+C**.
 
-```powershell
-Set-Location backend
-python -m pytest
-```
+To stop the Compose project from a PowerShell window in the project folder, run:
 
-The tests use temporary SQLite databases and the real sample campaign and report files. They do not require an API key or network access.
+    docker compose down
 
-Run the separate standard-library sample-data audit from the repository root with:
+The uploaded roster is saved in a Docker volume, so it remains after stopping and starting the app again.
 
-```powershell
-python audit_sample_data.py
-```
+## How startup works
 
-## Configuration and data
+These are the main steps that happen after docker compose up --build:
 
-| Setting | Default in Docker | Purpose |
-| --- | --- | --- |
-| `DATA_DIR` | `/data` | Read-only directory containing `campaign.json` and `reports.csv` |
-| `DB_PATH` | `/var/lib/app/app.db` | SQLite file for uploaded roster and upload history |
-| `APP_TODAY` | campaign-local current date | Optional `YYYY-MM-DD` override for repeatable demos |
-| `API_URL` | `http://127.0.0.1:8000/api` | API address used by Streamlit |
+1. docker-compose.yml tells Docker to build and start the app container.
+2. backend/Dockerfile installs the Python packages and sets the container command.
+3. backend/start.sh starts FastAPI with Uvicorn.
+4. FastAPI loads backend/app/main.py. Its lifespan startup calls startup_load().
+5. startup_load() reads data/campaign.json and data/reports.csv using functions in loaders.py, then saves them to SQLite.
+6. start.sh waits for the API health endpoint, then starts Streamlit.
+7. backend/app/streamlit_app.py calls the API and draws the dashboard.
 
-To set the demo date in PowerShell before `docker compose up`, use `$env:APP_TODAY='2026-03-06'`. To use a different date, replace the value. Remove it with `Remove-Item Env:APP_TODAY` when finished. Compose passes the optional variable into the app.
+The important point: **main.py starts the API backend; streamlit_app.py starts the browser UI.** The start.sh script brings them up in the right order.
 
-At startup the API reloads campaign metadata and reports from `data/`; team assignments and their upload history stay in the named SQLite volume. Re-uploading a roster removes omitted teams and applies assignment-window edits from the configured today date, so earlier days do not change. Removed assignment history is retained; a returning team starts a new interval on the later of the upload date or its uploaded `assigned_from` date.
+## How the completeness number is calculated
 
-## Metric
+    completeness = distinct assigned teams with one or more reports that day
+                   / teams assigned that day
 
-For a campaign-local calendar date:
+Dates are converted using the campaign's fixed utc_offset. Each assigned team counts once per day even if it sends multiple reports. Missing teams stay in the denominator. Reports from unknown or unassigned teams remain visible but do not count. No percentage is shown before a roster upload or on a day with zero assigned teams.
 
-```text
-completeness = distinct assigned teams with one or more reports that date
-               / teams assigned that date
-```
+The supplied sample shows 20 reporting teams out of 23 assigned teams on 2 March, which is about 87.0%.
 
-Timestamps are converted using the fixed `utc_offset` in `data/campaign.json`. A team is counted once per day. Missing teams remain in the denominator. Unknown or unassigned reports are kept and shown but excluded. No percentage is produced before a roster upload or when no teams are assigned on a date. Full audit findings and decisions are in [spec.md](spec.md); implementation notes are in [plan.md](plan.md).
+## Run the tests
 
-## Project layout
+With the project running or stopped, open another PowerShell window in the project folder and run:
 
-```text
-backend/app/completeness.py   Pure metric and assignment rules
-backend/app/loaders.py        Campaign, report, and upload CSV loading/validation
-backend/app/db.py             SQLite storage
-backend/app/main.py           FastAPI endpoints and startup data loading
-backend/app/streamlit_app.py   Streamlit dashboard
-backend/tests/                Unit and API tests
-data/                         Sample campaign and read-only report/roster CSVs
-spec.md                       Requirements, sample-data audit, decisions, and questions
-plan.md                       Data model, milestones, and test strategy
-ai-log.md                     AI collaboration record
-docker-compose.yml             One-command local startup
-```
+    docker compose run --build --rm app pytest
+
+The tests use temporary SQLite databases and the sample campaign/report files. They do not need an OpenAI key or internet access.
+
+To run the separate sample-data audit:
+
+    python audit_sample_data.py
+
+## Reset the saved team upload
+
+Only do this if you want to erase the saved team roster and upload history. From the project folder, run:
+
+    docker compose down --volumes
+
+The sample files in data/ are not deleted. Start the app again with docker compose up --build and upload teams.csv again.
+
+## Optional: choose a fixed demo date
+
+APP_TODAY can make the app behave as if today were a chosen campaign date. In PowerShell, set it before starting Docker:
+
+    $env:APP_TODAY = '2026-03-06'
+    docker compose up --build
+
+Remove the variable after stopping the app if you do not want to use that date next time:
+
+    Remove-Item Env:APP_TODAY
+
+## Main project files
+
+| File | Purpose |
+| --- | --- |
+| backend/app/completeness.py | Pure team assignment and completeness rules. |
+| backend/app/loaders.py | Reads campaign and report files; validates uploaded team CSVs. |
+| backend/app/db.py | Creates and reads/writes SQLite tables. |
+| backend/app/main.py | FastAPI app startup and API endpoints. |
+| backend/app/streamlit_app.py | Dashboard page; calls the API and displays its responses. |
+| backend/start.sh | Starts FastAPI, waits for it, then starts Streamlit. |
+| backend/tests/ | Tests for business rules, CSV validation, and API behavior. |
+| data/campaign.json | Campaign name, timezone, offset, and date range. |
+| data/reports.csv | Sample team reports loaded when the API starts. |
+| data/teams.csv | Example roster to upload through the dashboard. |
+| spec.md | Requirement decisions and detailed sample-data findings. |
+| plan.md | Project data model and test plan. |
+| ai-log.md | AI collaboration summary and review limitations. |
+| index.html | Separate standalone personal profile card; open it directly in a browser. |
