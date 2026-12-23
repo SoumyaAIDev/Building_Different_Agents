@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "description": "FORMAT EXAMPLE ONLY. Generate your real dataset.json with app.evaluation.generate_dataset, then review it.",
+  "items": [
+    {
+      "id": "q01",
+      "youtube_video_id": "VIDEO_ID_HERE",
+      "question": "What does the guest look for first when hiring AI engineers?",
+      "expected_answer": "Evidence that the candidate has shipped real projects.",
+      "answerable": true,
+      "gold_spans": [[754.0, 832.0]]
+    },
+    {
+      "id": "q02",
+      "youtube_video_id": "VIDEO_ID_HERE",
+      "question": "What did the guest say about quantum computing?",
+      "expected_answer": "The podcast does not cover this.",
+      "answerable": false,
+      "gold_spans": []
+    }
+  ]
+}
